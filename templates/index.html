@@ -1,0 +1,346 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Explore India | Travel & Tourism</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', path='/style.css') }}">
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="logo">Explore<span>India.</span></div>
+
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="#destinations">Destinations</a>
+            <a href="#add-place">Add Destination</a>
+        </div>
+    </nav>
+
+
+    <!-- Hero Section -->
+    <section class="hero">
+
+        <div class="hero-content">
+
+            <p class="tagline">DISCOVER THE BEAUTY OF INDIA</p>
+
+            <h1>Explore the World.<br>
+                Discover <span>India.</span>
+            </h1>
+
+            <p class="hero-text">
+                Discover beautiful destinations, explore hidden places
+                and make unforgettable memories.
+            </p>
+
+            <a href="#destinations" class="hero-btn">
+                Explore Destinations
+            </a>
+
+        </div>
+
+    </section>
+
+
+    <!-- Destinations Section -->
+    <section class="destinations" id="destinations">
+
+        <div class="section-heading">
+
+            <p class="tagline">EXPLORE PLACES</p>
+
+            <h2>Popular Destinations</h2>
+
+            <p>Find your next favourite travel destination.</p>
+
+        </div>
+
+
+        <!-- Search -->
+        <form action="/" method="get" class="search-box">
+
+            <input
+                type="text"
+                name="city"
+                placeholder="Search destination by city..."
+                value="{{ city or '' }}"
+            >
+
+            <button type="submit">Search</button>
+
+            <a href="/" class="reset-btn">Reset</a>
+
+        </form>
+
+
+        <!-- Destination Cards -->
+        <div class="destination-grid">
+
+            {% for place in destinations %}
+
+            <div class="destination-card">
+
+                <div class="card-content">
+
+                    <span class="location">
+                        {{ place.state }}, India
+                    </span>
+
+                    <h3>{{ place.name }}</h3>
+
+                    <p>{{ place.description or "Explore this beautiful destination." }}</p>
+
+                    <div class="card-info">
+
+                        <span>📍 {{ place.city }}</span>
+
+                        <span>₹{{ place.entry_fee }}</span>
+
+                    </div>
+
+                    <div class="famous">
+                        Famous for: {{ place.famous_for or "Tourism" }}
+                    </div>
+
+                </div>
+
+            </div>
+
+            {% else %}
+
+            <p class="empty-message">
+                No destinations found. Try another city!
+            </p>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+
+    <!-- Add Destination Section -->
+    <section class="add-section" id="add-place">
+
+        <div class="form-container">
+
+            <div class="section-heading">
+
+                <p class="tagline">CONTRIBUTE TO OUR DIRECTORY</p>
+
+                <h2>Add a New Destination</h2>
+
+                <p>Know a beautiful place? Share it with everyone.</p>
+
+            </div>
+
+
+            <form action="/add-destination" method="post"
+                  class="destination-form">
+
+                <input type="text" name="name"
+                       placeholder="Destination Name" required>
+
+                <input type="text" name="city"
+                       placeholder="City" required>
+
+                <input type="text" name="state"
+                       placeholder="State" required>
+
+                <input type="text" name="country"
+                       placeholder="Country" value="India" required>
+
+                <input type="text" name="famous_for"
+                       placeholder="Famous For">
+
+                <input type="number" name="entry_fee"
+                       placeholder="Entry Fee (₹)" min="0" step="0.01"
+                       value="0">
+
+                <textarea name="description"
+                          placeholder="Write a short description..."
+                          rows="4"></textarea>
+
+                <button type="submit">Add Destination</button>
+
+            </form>
+
+        </div>
+
+    </section> 
+
+<section class="api-explorer">
+
+    <div class="section-heading">
+        <p class="tagline">DISCOVER MORE</p>
+        <h2>Explore Any City</h2>
+        <p>Find tourist attractions and hotels using live API data.</p>
+    </div>
+
+    <div class="api-search">
+
+        <input
+            type="text"
+            id="apiCity"
+            placeholder="Enter city (e.g. Udaipur)"
+        >
+
+        <select id="category">
+            <option value="tourism.attraction">
+                Tourist Attractions
+            </option>
+
+            <option value="tourism.sights">
+                Historical Sights
+            </option>
+
+            <option value="accommodation.hotel">
+                Hotels
+            </option>
+        </select>
+
+        <button onclick="searchPlaces()">
+            Explore
+        </button>
+
+    </div>
+
+    <div id="weatherResult" class="weather-result"></div>
+
+    <div id="apiResults" class="api-grid"></div>
+
+</section>
+
+
+<script>
+
+async function searchPlaces() {
+
+    const city = document.getElementById("apiCity").value.trim();
+
+    const category = document.getElementById("category").value;
+
+    const results = document.getElementById("apiResults");
+
+    const weather = document.getElementById("weatherResult");
+
+    if (!city) {
+        alert("Please enter a city name");
+        return;
+    }
+
+    results.innerHTML = "<p>Searching for places...</p>";
+
+    weather.innerHTML = "";
+
+    try {
+
+        const placesResponse = await fetch(
+            `/api/places?city=${encodeURIComponent(city)}&category=${encodeURIComponent(category)}`
+        );
+
+        const placesData = await placesResponse.json();
+
+        if (!placesResponse.ok) {
+            throw new Error(placesData.detail || "Unable to find places");
+        }
+
+        const weatherResponse = await fetch(
+            `/api/weather?city=${encodeURIComponent(city)}`
+        );
+
+        const weatherData = await weatherResponse.json();
+
+        if (weatherResponse.ok) {
+
+            const w = weatherData.weather;
+
+            weather.innerHTML = `
+                <h3>Weather in ${city}</h3>
+                <div class="weather-details">
+                    <span>🌡️ ${w.temperature_2m}°C</span>
+                    <span>💧 ${w.relative_humidity_2m}% Humidity</span>
+                    <span>🌬️ ${w.wind_speed_10m} km/h Wind</span>
+                    <span>🌧️ ${w.precipitation} mm Rain</span>
+                </div>
+                <small>Weather data by Open-Meteo</small>
+            `;
+        }
+
+        if (placesData.places.length === 0) {
+            results.innerHTML = "<p>No places found for this city.</p>";
+            return;
+        }
+
+        results.innerHTML = placesData.places.map(place => {
+
+            const mapLink = place.latitude && place.longitude
+                ? `https://www.google.com/maps/search/?api=1&query=${place.latitude},${place.longitude}`
+                : "#";
+
+            const escapeHTML = value => String(value).replace(
+                /[&<>"']/g,
+                char => ({
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#39;"
+                })[char]
+            );
+
+            return `
+                <div class="api-card">
+
+                    <h3>${escapeHTML(place.name)}</h3>
+
+                    <p>${escapeHTML(place.address)}</p>
+
+                    <a href="${mapLink}" target="_blank"
+                       rel="noopener noreferrer">
+                        View on Map →
+                    </a>
+
+                </div>
+            `;
+
+        }).join("");
+
+    }
+
+    catch(error) {
+
+        results.innerHTML = `<p>${error.message}</p>`;
+
+    }
+
+}
+
+</script>
+
+
+
+    <!-- Footer -->
+    <footer>
+
+        <h2>Explore<span>India.</span></h2>
+
+        <p>Discover places. Experience cultures. Create memories.</p>
+
+        <p class="copyright">
+            © 2026 Explore India | Travel & Tourism Information API
+        </p>
+
+    </footer>
+
+</body>
+</html>
